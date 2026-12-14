@@ -95,43 +95,94 @@ export class Engine3D {
 
   private bindPointer() {
     const el = this.canvas
-    const onDown = (e: PointerEvent) => {
+    const startDrag = (x: number, y: number) => {
       this.dragging = true
-      this.lastX = e.clientX
-      this.lastY = e.clientY
-      try {
-        el.setPointerCapture(e.pointerId)
-      } catch {
-        // ignore synthetic events
-      }
+      this.lastX = x
+      this.lastY = y
     }
-    const onMove = (e: PointerEvent) => {
+    const moveDrag = (x: number, y: number) => {
       if (!this.dragging) return
-      const dx = e.clientX - this.lastX
-      const dy = e.clientY - this.lastY
-      this.lastX = e.clientX
-      this.lastY = e.clientY
+      const dx = x - this.lastX
+      const dy = y - this.lastY
+      this.lastX = x
+      this.lastY = y
       this.targetCam.yaw += dx * 0.011
       this.targetCam.pitch = Math.max(-0.95, Math.min(1.3, this.targetCam.pitch + dy * 0.011))
     }
-    const onUp = () => {
+    const endDrag = () => {
       this.dragging = false
     }
-    el.addEventListener('pointerdown', onDown)
-    el.addEventListener('pointermove', onMove)
-    el.addEventListener('pointerup', onUp)
-    el.addEventListener('pointercancel', onUp)
-    this.cleanupFns.push(() => {
-      el.removeEventListener('pointerdown', onDown)
-      el.removeEventListener('pointermove', onMove)
-      el.removeEventListener('pointerup', onUp)
-      el.removeEventListener('pointercancel', onUp)
-    })
+
+    const supportsPointer = typeof window !== 'undefined' && 'PointerEvent' in window
+    if (supportsPointer) {
+      const onDown = (e: PointerEvent) => {
+        startDrag(e.clientX, e.clientY)
+        try {
+          el.setPointerCapture(e.pointerId)
+        } catch {
+          // ignore synthetic events
+        }
+      }
+      const onMove = (e: PointerEvent) => moveDrag(e.clientX, e.clientY)
+      const onTouchMovePrevent = (e: TouchEvent) => {
+        if (this.dragging && e.cancelable) e.preventDefault()
+      }
+      el.addEventListener('pointerdown', onDown)
+      el.addEventListener('pointermove', onMove)
+      el.addEventListener('pointerup', endDrag)
+      el.addEventListener('pointercancel', endDrag)
+      el.addEventListener('touchmove', onTouchMovePrevent, { passive: false })
+      this.cleanupFns.push(() => {
+        el.removeEventListener('pointerdown', onDown)
+        el.removeEventListener('pointermove', onMove)
+        el.removeEventListener('pointerup', endDrag)
+        el.removeEventListener('pointercancel', endDrag)
+        el.removeEventListener('touchmove', onTouchMovePrevent)
+      })
+    } else {
+      const onMouseDown = (e: MouseEvent) => startDrag(e.clientX, e.clientY)
+      const onMouseMove = (e: MouseEvent) => moveDrag(e.clientX, e.clientY)
+      const onTouchStart = (e: TouchEvent) => {
+        if (e.touches.length === 1) {
+          startDrag(e.touches[0].clientX, e.touches[0].clientY)
+        }
+      }
+      const onTouchMove = (e: TouchEvent) => {
+        if (this.dragging && e.touches.length === 1) {
+          if (e.cancelable) e.preventDefault()
+          moveDrag(e.touches[0].clientX, e.touches[0].clientY)
+        }
+      }
+      el.addEventListener('mousedown', onMouseDown)
+      el.addEventListener('mousemove', onMouseMove)
+      el.addEventListener('mouseup', endDrag)
+      el.addEventListener('mouseleave', endDrag)
+      el.addEventListener('touchstart', onTouchStart, { passive: true })
+      el.addEventListener('touchmove', onTouchMove, { passive: false })
+      el.addEventListener('touchend', endDrag)
+      el.addEventListener('touchcancel', endDrag)
+      this.cleanupFns.push(() => {
+        el.removeEventListener('mousedown', onMouseDown)
+        el.removeEventListener('mousemove', onMouseMove)
+        el.removeEventListener('mouseup', endDrag)
+        el.removeEventListener('mouseleave', endDrag)
+        el.removeEventListener('touchstart', onTouchStart)
+        el.removeEventListener('touchmove', onTouchMove)
+        el.removeEventListener('touchend', endDrag)
+        el.removeEventListener('touchcancel', endDrag)
+      })
+    }
   }
 
   dispose() {
     this.cleanupFns.forEach((fn) => fn())
     this.cleanupFns = []
+    try {
+      this.canvas.width = 0
+      this.canvas.height = 0
+    } catch {
+      // ignore mock canvas
+    }
   }
 
   setCamera(cam: CameraSpec, instant = false) {
@@ -144,13 +195,18 @@ export class Engine3D {
   }
 
   beginFrame(theme: 'light' | 'dark') {
-    const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1
+    const rawDpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1
+    const dpr = Math.min(2, Math.max(1, rawDpr))
     const rect = this.canvas.getBoundingClientRect()
-    const w = Math.max(120, Math.floor(rect.width || 600))
-    const h = Math.max(120, Math.floor(rect.height || 380))
-    if (this.canvas.width !== Math.floor(w * dpr) || this.canvas.height !== Math.floor(h * dpr)) {
-      this.canvas.width = Math.floor(w * dpr)
-      this.canvas.height = Math.floor(h * dpr)
+    const cssW = rect.width || this.canvas.clientWidth || 600
+    const cssH = rect.height || this.canvas.clientHeight || 380
+    const w = Math.max(120, Math.round(cssW))
+    const h = Math.max(120, Math.round(cssH))
+    const targetW = Math.round(w * dpr)
+    const targetH = Math.round(h * dpr)
+    if (this.canvas.width !== targetW || this.canvas.height !== targetH) {
+      this.canvas.width = targetW
+      this.canvas.height = targetH
     }
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     this.w = w
@@ -178,7 +234,8 @@ export class Engine3D {
     const y2 = y1 * cp - z1 * sp
     const z2 = y1 * sp + z1 * cp
     const cz = this.cam.dist - z2
-    const fov = Math.min(this.w, this.h) * 1.15
+    const fovFactor = this.w < 460 ? 0.96 : 1.15
+    const fov = Math.min(this.w, this.h) * fovFactor
     const scale = fov / Math.max(1.2, cz)
     return {
       x: this.w / 2 + x1 * scale,

@@ -15,12 +15,64 @@ export function Scene3DViewer({ question, unlocked, theme, onUnlock }: Scene3DVi
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const engineRef = useRef<Engine3D | null>(null)
   const steps = question.scene.steps
-  const [stepIdx, setStepIdx] = useState(() => (unlocked && steps.length > 1 ? 1 : 0))
-  const [explodePct, setExplodePct] = useState(0)
-  const [playing, setPlaying] = useState(false)
+  const sceneKey = `${question.id}-${unlocked ? 'open' : 'setup'}`
+  const defaultStepIdx = unlocked && steps.length > 1 ? 1 : 0
+
+  const [viewerState, setViewerState] = useState(() => ({
+    sceneKey,
+    stepIdx: defaultStepIdx,
+    explodePct: 0,
+    playing: false,
+  }))
+  const [renderError, setRenderError] = useState<string | null>(null)
+
+  const sameScene = viewerState.sceneKey === sceneKey
+  const stepIdx = sameScene ? viewerState.stepIdx : defaultStepIdx
+  const explodePct = sameScene ? viewerState.explodePct : 0
+  const playing = sameScene ? viewerState.playing : false
+
+  const setStepIdx = (updater: number | ((prev: number) => number)) => {
+    setViewerState((prev) => {
+      const base =
+        prev.sceneKey === sceneKey
+          ? prev
+          : { sceneKey, stepIdx: defaultStepIdx, explodePct: 0, playing: false }
+      const nextIdx = typeof updater === 'function' ? updater(base.stepIdx) : updater
+      return { ...base, stepIdx: nextIdx }
+    })
+  }
+
+  const setExplodePct = (val: number) => {
+    setViewerState((prev) => {
+      const base =
+        prev.sceneKey === sceneKey
+          ? prev
+          : { sceneKey, stepIdx: defaultStepIdx, explodePct: 0, playing: false }
+      return { ...base, explodePct: val }
+    })
+  }
+
+  const setPlaying = (val: boolean) => {
+    setViewerState((prev) => {
+      const base =
+        prev.sceneKey === sceneKey
+          ? prev
+          : { sceneKey, stepIdx: defaultStepIdx, explodePct: 0, playing: false }
+      return { ...base, playing: val }
+    })
+  }
 
   const activeStepIdx = unlocked ? Math.min(stepIdx, steps.length - 1) : 0
   const activeStep = steps[activeStepIdx]
+
+  // Reset camera & explode cleanly when question or unlock state changes (without remounting <canvas>)
+  useEffect(() => {
+    const eng = engineRef.current
+    if (!eng) return
+    eng.setCamera(question.scene.defaultCam, true)
+    eng.explode = 0
+    eng.stepAnim = 0
+  }, [question.id, question.scene.defaultCam, unlocked])
 
   // Trigger step transition animation on step change
   useEffect(() => {
@@ -31,14 +83,19 @@ export function Scene3DViewer({ question, unlocked, theme, onUnlock }: Scene3DVi
   useEffect(() => {
     if (!playing) return
     const timer = window.setInterval(() => {
-      setStepIdx((prev) => {
-        if (prev < steps.length - 1) return prev + 1
-        setPlaying(false)
-        return prev
+      setViewerState((prev) => {
+        const base =
+          prev.sceneKey === sceneKey
+            ? prev
+            : { sceneKey, stepIdx: defaultStepIdx, explodePct: 0, playing: false }
+        if (base.stepIdx < steps.length - 1) {
+          return { ...base, stepIdx: base.stepIdx + 1 }
+        }
+        return { ...base, playing: false }
       })
     }, 2400)
     return () => window.clearInterval(timer)
-  }, [playing, steps.length])
+  }, [playing, sceneKey, defaultStepIdx, steps.length])
 
   // Sync latest scene props to ref inside effect (React 19 safe)
   const latestProps = useRef({ question, activeStep, theme })
@@ -46,22 +103,40 @@ export function Scene3DViewer({ question, unlocked, theme, onUnlock }: Scene3DVi
     latestProps.current = { question, activeStep, theme }
   }, [question, activeStep, theme])
 
-  // Initialize Engine3D + animation loop
+  // Initialize Engine3D + resilient animation loop
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const eng = new Engine3D(canvas)
-    eng.setCamera(latestProps.current.question.scene.defaultCam, true)
-    engineRef.current = eng
+    let eng: Engine3D
+    try {
+      eng = new Engine3D(canvas)
+      eng.setCamera(latestProps.current.question.scene.defaultCam, true)
+      engineRef.current = eng
+    } catch (err) {
+      setRenderError(err instanceof Error ? err.message : 'Unable to initialize 3D canvas')
+      return
+    }
 
     let rafId = 0
+    let errored = false
     const tick = () => {
-      eng.time += 0.016
-      eng.stepAnim = Math.min(1, eng.stepAnim + 0.045)
-      const { question: q, activeStep: st, theme: th } = latestProps.current
-      eng.beginFrame(th)
-      renderSceneByEngine(eng, q.scene.engine, st.data, eng.stepAnim)
-      eng.render()
+      try {
+        eng.time += 0.016
+        eng.stepAnim = Math.min(1, eng.stepAnim + 0.045)
+        const { question: q, activeStep: st, theme: th } = latestProps.current
+        eng.beginFrame(th)
+        renderSceneByEngine(eng, q.scene.engine, st.data, eng.stepAnim)
+        eng.render()
+        if (errored) {
+          errored = false
+          setRenderError(null)
+        }
+      } catch (err) {
+        if (!errored) {
+          errored = true
+          setRenderError(err instanceof Error ? err.message : '3D render error')
+        }
+      }
       rafId = requestAnimationFrame(tick)
     }
     rafId = requestAnimationFrame(tick)
@@ -98,7 +173,7 @@ export function Scene3DViewer({ question, unlocked, theme, onUnlock }: Scene3DVi
   const isFinalStep = unlocked && activeStepIdx === steps.length - 1
 
   return (
-    <section className="panel-card" aria-label="Interactive 3D Explanation Studio">
+    <section id="scene-3d-panel" className="panel-card" aria-label="Interactive 3D Explanation Studio">
       <div className="studio-toolbar">
         <div className="studio-title-group">
           <span className="studio-title">3D Visual Explorer</span>
@@ -148,6 +223,11 @@ export function Scene3DViewer({ question, unlocked, theme, onUnlock }: Scene3DVi
 
       <div className="canvas-stage">
         <canvas ref={canvasRef} id="scene-3d-canvas" className="canvas-3d" />
+        {renderError && (
+          <div className="canvas-error-overlay" role="alert">
+            3D preview error: {renderError}
+          </div>
+        )}
         <div className="canvas-hint-chip">Drag to rotate 360°</div>
         {isFinalStep && (
           <div className="answer-chip-overlay">

@@ -73,6 +73,11 @@ export default function App() {
   const handleUnlock3D = () => {
     setManualUnlock((prev) => ({ ...prev, [activeQuestion.id]: true }))
     setStore((prev) => mark3DViewed(prev, activeQuestion))
+    if (typeof window !== 'undefined' && window.innerWidth < 960) {
+      window.requestAnimationFrame(() => {
+        document.getElementById('scene-3d-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      })
+    }
   }
 
   const solvedInCurrentSet = dailySet.questions.filter((q) => activeStudent.progress[q.id]?.solved).length
@@ -172,7 +177,6 @@ export default function App() {
             />
 
             <Scene3DViewer
-              key={`${activeQuestion.id}-${unlocked3D ? 'open' : 'setup'}`}
               question={activeQuestion}
               unlocked={unlocked3D}
               theme={store.theme}
