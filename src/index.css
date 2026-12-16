@@ -387,6 +387,101 @@ button {
   gap: 6px;
 }
 
+.mode-switch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mode-tabs {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  gap: 3px;
+}
+
+.mode-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  transition: all 140ms ease;
+}
+
+.mode-tab:hover {
+  color: var(--fg);
+}
+
+.mode-tab.active {
+  background: var(--primary);
+  color: var(--primary-fg);
+}
+
+.skill-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.skill-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+  transition: all 140ms ease;
+}
+
+.skill-chip:hover {
+  color: var(--fg);
+  border-color: var(--border-strong);
+}
+
+.skill-chip.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-fg);
+}
+
+.skill-chip-tier {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 800;
+  opacity: 0.85;
+}
+
+.inline-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-alt);
+  color: var(--primary);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.inline-action-btn:hover {
+  background: var(--surface);
+  border-color: var(--primary);
+}
+
 .q-pill {
   padding: 7px 4px;
   border-radius: var(--radius-sm);
@@ -1007,7 +1102,12 @@ button {
   color: var(--muted);
 }
 
-/* Print Stylesheet for Parent Progress Reports */
+/* Print-only 5-question worksheet (hidden on screen) */
+.print-only-sheet {
+  display: none;
+}
+
+/* Print Stylesheet for Parent Progress Reports & Worksheets */
 @media print {
   .no-print {
     display: none !important;
@@ -1016,9 +1116,99 @@ button {
     background: #ffffff;
     color: #000000;
   }
+  .app-shell {
+    max-width: none;
+    padding: 0;
+  }
   .panel-card,
   .kpi-card {
     box-shadow: none;
     break-inside: avoid;
+  }
+  .print-only-sheet {
+    display: block;
+    color: #0f172a;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  .print-ws-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 2px solid #0f172a;
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+  }
+  .print-ws-header h2 {
+    margin: 0;
+    font-size: 16px;
+  }
+  .print-ws-header p {
+    margin: 2px 0 0;
+    font-size: 11px;
+    color: #475569;
+  }
+  .print-ws-meta {
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .print-ws-card {
+    border: 1px solid #94a3b8;
+    border-radius: 6px;
+    padding: 8px 11px;
+    margin-bottom: 8px;
+    break-inside: avoid;
+  }
+  .print-ws-title {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 700;
+    margin-bottom: 3px;
+  }
+  .print-ws-prompt,
+  .print-ws-ask,
+  .print-ws-choices {
+    margin: 2px 0;
+  }
+  .print-ws-ask {
+    font-weight: 700;
+  }
+  .print-ws-clues {
+    margin: 2px 0 4px;
+    padding-left: 18px;
+  }
+  .print-ws-pre {
+    margin: 4px 0;
+    padding: 6px 10px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .print-ws-answer-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 8px;
+    padding-top: 4px;
+    font-weight: 700;
+  }
+  .print-ws-work-lbl {
+    font-size: 10px;
+    color: #64748b;
+    font-weight: 400;
+  }
+  .print-ws-key {
+    page-break-before: always;
+    break-before: page;
+    padding-top: 8px;
+  }
+  .print-ws-key h3 {
+    margin: 0 0 8px;
+    border-bottom: 1.5px solid #0f172a;
+    padding-bottom: 4px;
+  }
+  .print-ws-key ol {
+    padding-left: 18px;
+    line-height: 1.6;
   }
 }

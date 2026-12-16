@@ -1,23 +1,45 @@
-import { CheckCircle2, Eye, HelpCircle } from 'lucide-react'
+import { CheckCircle2, Eye, HelpCircle, Layers, Printer, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import type { DailySet, Question, QuestionProgress } from '../types'
+
+export interface SkillTypeOption {
+  tier: 1 | 2 | 3 | 4 | 5
+  subskill: string
+  title: string
+}
 
 interface QuestionPanelProps {
   dailySet: DailySet
   qIdx: number
+  practiceMode: 'daily' | 'drill'
+  drillTier: 1 | 2 | 3 | 4 | 5
+  drillRound: number
+  skillTypes: SkillTypeOption[]
   progressMap: Record<string, QuestionProgress>
   onSelectQuestion: (idx: number) => void
   onSubmitAnswer: (question: Question, answerValue: string, usedHint: boolean) => boolean
   onOpen3D: () => void
+  onStartDrill: (tier: 1 | 2 | 3 | 4 | 5) => void
+  onExitDrill: () => void
+  onNextDrillRound: () => void
+  onPrintSet: () => void
 }
 
 export function QuestionPanel({
   dailySet,
   qIdx,
+  practiceMode,
+  drillTier,
+  drillRound,
+  skillTypes,
   progressMap,
   onSelectQuestion,
   onSubmitAnswer,
   onOpen3D,
+  onStartDrill,
+  onExitDrill,
+  onNextDrillRound,
+  onPrintSet,
 }: QuestionPanelProps) {
   const question = dailySet.questions[qIdx]
   const prog = progressMap[question.id]
@@ -59,10 +81,61 @@ export function QuestionPanel({
         </span>
       </div>
 
-      <div className="q-pills" role="tablist" aria-label="Daily 5 Questions">
+      {/* Mode Switcher: Daily 5 Mix vs Practice 1 Type (5 Similar) */}
+      <div className="mode-switch-row">
+        <div className="mode-tabs" role="group" aria-label="Practice Mode">
+          <button
+            id="btn-mode-daily"
+            type="button"
+            className={`mode-tab ${practiceMode === 'daily' ? 'active' : ''}`}
+            onClick={onExitDrill}
+          >
+            Daily 5 (Mix)
+          </button>
+          <button
+            id="btn-mode-drill"
+            type="button"
+            className={`mode-tab ${practiceMode === 'drill' ? 'active' : ''}`}
+            onClick={() => onStartDrill(question.tier)}
+          >
+            <Layers size={12} />
+            Skill Drill (5 Similar)
+          </button>
+        </div>
+
+        <button
+          id="btn-print-worksheet"
+          type="button"
+          className="btn btn-sm"
+          title="Print these 5 questions as a worksheet"
+          onClick={onPrintSet}
+        >
+          <Printer size={13} />
+          Print 5
+        </button>
+      </div>
+
+      {practiceMode === 'drill' && (
+        <div className="skill-picker" role="group" aria-label="Choose Problem Type to Drill">
+          {skillTypes.map((st) => (
+            <button
+              key={st.tier}
+              type="button"
+              className={`skill-chip ${drillTier === st.tier ? 'active' : ''}`}
+              onClick={() => onStartDrill(st.tier)}
+            >
+              <span className="skill-chip-tier">Type {st.tier}</span>
+              <span>{st.subskill}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="q-pills" role="tablist" aria-label={practiceMode === 'drill' ? 'Skill Drill Problems' : 'Daily 5 Questions'}>
         {dailySet.questions.map((item, idx) => {
           const solved = Boolean(progressMap[item.id]?.solved)
           const active = idx === qIdx
+          const prefix = practiceMode === 'drill' ? `#${idx + 1}` : `Q${idx + 1}`
           return (
             <button
               key={item.id}
@@ -72,7 +145,7 @@ export function QuestionPanel({
               className={`q-pill ${active ? 'active' : solved ? 'solved' : ''}`}
               onClick={() => onSelectQuestion(idx)}
             >
-              {solved ? `Q${idx + 1} ✓` : `Q${idx + 1}`}
+              {solved ? `${prefix} ✓` : prefix}
             </button>
           )
         })}
@@ -82,14 +155,38 @@ export function QuestionPanel({
 
       <div className="q-meta-row">
         <span>
-          Question {qIdx + 1} of 5 · {question.subskill}
+          {practiceMode === 'drill'
+            ? `Drill Set #${drillRound} · Problem ${qIdx + 1} of ${dailySet.questions.length} · ${question.subskill}`
+            : `Question ${qIdx + 1} of 5 · ${question.subskill}`}
         </span>
-        {isSolved && (
-          <span className="solved-tag">
-            <CheckCircle2 size={13} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 4 }} />
-            Solved
-          </span>
-        )}
+        <div className="btn-group">
+          {isSolved && (
+            <span className="solved-tag">
+              <CheckCircle2 size={13} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 4 }} />
+              Solved
+            </span>
+          )}
+          {practiceMode === 'daily' ? (
+            <button
+              id="btn-drill-this-type"
+              type="button"
+              className="inline-action-btn"
+              onClick={() => onStartDrill(question.tier)}
+            >
+              Practice 5 like this →
+            </button>
+          ) : (
+            <button
+              id="btn-fresh-drill-set"
+              type="button"
+              className="inline-action-btn"
+              onClick={onNextDrillRound}
+            >
+              <RefreshCw size={11} />
+              New 5
+            </button>
+          )}
+        </div>
       </div>
 
       <h2 className="q-title">{question.title}</h2>

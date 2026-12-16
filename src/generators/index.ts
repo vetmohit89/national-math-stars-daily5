@@ -124,3 +124,48 @@ export function getDailySet(dateKey: string, overrideTopicId?: TopicId): DailySe
     questions,
   }
 }
+
+/** Generate a 5-problem Skill Drill set of the exact same question type (tier 1..5) for any topic */
+export function getSkillDrillSet(
+  dateKey: string,
+  topicId: TopicId,
+  tier: 1 | 2 | 3 | 4 | 5,
+  count = 5,
+  round = 1,
+): DailySet {
+  const topic = getTopicById(topicId)
+  const gen = GENERATOR_MAP[topic.id]
+  const picked: Question[] = []
+  const fallback: Question[] = []
+  const seen = new Set<string>()
+
+  for (let attempt = 1; attempt <= 80 && picked.length < count; attempt++) {
+    const seedKey = `${dateKey}:drill:t${tier}:r${round}:v${attempt}`
+    const candidate = gen(seedKey)[tier - 1]
+    if (!candidate) continue
+    const sig = `${candidate.clues.join('|')}::${candidate.ask}::${candidate.answer}`
+    if (!seen.has(sig)) {
+      seen.add(sig)
+      picked.push(candidate)
+    } else if (fallback.length < count) {
+      fallback.push(candidate)
+    }
+  }
+
+  while (picked.length < count && fallback.length > 0) {
+    const next = fallback.shift()
+    if (next) picked.push(next)
+  }
+
+  const questions: Question[] = picked.map((q, idx) => ({
+    ...q,
+    id: `${dateKey}:${topic.id}:drill:t${tier}:r${round}:p${idx + 1}`,
+    dateKey,
+  }))
+
+  return {
+    dateKey,
+    topic,
+    questions,
+  }
+}

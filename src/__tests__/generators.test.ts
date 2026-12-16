@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Engine3D } from '../engine3d/Engine3D'
 import { renderSceneByEngine } from '../engine3d/renderers'
-import { getDailySet, getScheduledTopicForDate, TOPICS } from '../generators'
+import { getDailySet, getScheduledTopicForDate, getSkillDrillSet, TOPICS } from '../generators'
 import { addDays } from '../utils/seededRng'
 
 function createMockCanvas(): HTMLCanvasElement {
@@ -101,6 +101,31 @@ describe('National Math Stars Daily 5 — Categorized Parametric Generators', ()
     }
 
     expect(renderedSteps).toBeGreaterThan(300)
+    eng.dispose()
+  })
+
+  it('generates 5-problem Skill Drill sets for every topic and tier (8 topics × 5 tiers)', () => {
+    const eng = new Engine3D(createMockCanvas())
+    for (const topic of TOPICS) {
+      for (const tier of [1, 2, 3, 4, 5] as const) {
+        const drill = getSkillDrillSet('2026-12-16', topic.id, tier, 5, 1)
+        expect(drill.questions).toHaveLength(5)
+        const ids = new Set(drill.questions.map((q) => q.id))
+        expect(ids.size).toBe(5)
+
+        for (const q of drill.questions) {
+          expect(q.tier).toBe(tier)
+          expect(q.topicId).toBe(topic.id)
+          expect(q.dateKey).toBe('2026-12-16')
+          expect(q.answer.trim().length).toBeGreaterThan(0)
+          eng.setCamera(q.scene.defaultCam, true)
+          eng.beginFrame('light')
+          renderSceneByEngine(eng, q.scene.engine, q.scene.steps[0].data, 1)
+          expect(eng.faces.length).toBeGreaterThan(0)
+          eng.render()
+        }
+      }
+    }
     eng.dispose()
   })
 })
