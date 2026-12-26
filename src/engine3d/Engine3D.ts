@@ -543,21 +543,22 @@ export class Engine3D {
     this.labels.sort((a, b) => a.z - b.z)
     for (const lb of this.labels) {
       ctx.save()
-      ctx.font = `${lb.bold ? '700' : '500'} ${lb.size}px system-ui, -apple-system, sans-serif`
+      const scaledSize = Math.round(lb.size * 1.2)
+      ctx.font = `${lb.bold ? '700' : '500'} ${scaledSize}px system-ui, -apple-system, sans-serif`
       const tw = ctx.measureText(lb.text).width
-      const padX = 7
-      const padY = 4
+      const padX = 9
+      const padY = 5
       const bw = tw + padX * 2
-      const bh = lb.size + padY * 2
+      const bh = scaledSize + padY * 2
       const bx = lb.x - bw / 2
       const by = lb.y - bh / 2
 
-      ctx.fillStyle = lb.bg || (this.isLightTheme ? 'rgba(255,255,255,0.94)' : 'rgba(15,23,42,0.90)')
-      ctx.strokeStyle = this.isLightTheme ? 'rgba(15,23,42,0.18)' : 'rgba(255,255,255,0.18)'
-      ctx.lineWidth = 1
+      ctx.fillStyle = lb.bg || (this.isLightTheme ? 'rgba(255,255,255,0.96)' : 'rgba(15,23,42,0.92)')
+      ctx.strokeStyle = this.isLightTheme ? 'rgba(15,23,42,0.22)' : 'rgba(255,255,255,0.22)'
+      ctx.lineWidth = 1.2
       ctx.beginPath()
       if (typeof ctx.roundRect === 'function') {
-        ctx.roundRect(bx, by, bw, bh, 6)
+        ctx.roundRect(bx, by, bw, bh, 7)
       } else {
         ctx.rect(bx, by, bw, bh)
       }

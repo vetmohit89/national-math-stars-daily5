@@ -222,7 +222,7 @@ export function QuestionPanel({
               if (e.key === 'Enter') handleCheck()
             }}
           />
-          {question.unit && <span style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>{question.unit}</span>}
+          {question.unit && <span style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--muted)' }}>{question.unit}</span>}
           <button id="btn-check-answer" type="button" className="btn btn-primary" onClick={() => handleCheck()}>
             Check
           </button>

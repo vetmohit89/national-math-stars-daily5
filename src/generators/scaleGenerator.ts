@@ -28,18 +28,22 @@ export function generateScaleQuestions(dateKey: string): Question[] {
     hint: `On Scale 2, replace the Blue Square with ${k1} Amber Circles from Scale 1. Now ${k1 + 1} Circles equal ${total1} grams!`,
     scene: {
       engine: 'scale3d',
-      defaultCam: { yaw: 0.28, pitch: 0.28, dist: 15.5 },
+      defaultCam: { yaw: 0.28, pitch: 0.32, dist: 17.5 },
       steps: [
         {
-          title: 'Setup · Two Balanced Scales',
-          text: `Scale 1 shows 1 Blue Square = ${k1} Amber Circles. Scale 2 shows 1 Square + 1 Circle = ${total1}g.`,
+          title: 'Setup · Look at Both Balanced Scales',
+          text: `Scale 1 tells us a secret trade: 1 Blue Square weighs the exact same as ${k1} Amber Circles. Scale 2 has 1 Blue Square + 1 Amber Circle balancing ${total1}g.`,
+          equation: `1 Square = ${k1} Circles   |   1 Square + 1 Circle = ${total1}g`,
+          bullets: [
+            `Goal: Make Scale 2 have ONLY Amber Circles so we can divide ${total1}g evenly.`,
+          ],
           data: {
             scales: [
               {
                 z: -2.4,
                 left: [{ type: 'cube', color: PALETTE.blue }],
                 right: Array.from({ length: k1 }, () => ({ type: 'sphere', color: PALETTE.amber })),
-                label: 'Scale 1',
+                label: `Scale 1: 1 Square = ${k1} Circles`,
               },
               {
                 z: 2.2,
@@ -48,41 +52,69 @@ export function generateScaleQuestions(dateKey: string): Question[] {
                   { type: 'sphere', color: PALETTE.amber },
                 ],
                 right: [{ type: 'weight', val: `${total1}g`, color: PALETTE.slate }],
-                label: 'Scale 2',
+                label: `Scale 2: 1 Square + 1 Circle = ${total1}g`,
               },
             ],
           },
         },
         {
-          title: `Step 1 · Swap the Square for ${k1} Circles`,
-          text: `Because 1 Square weighs the same as ${k1} Circles, swap out the Blue Square on Scale 2. Now ${k1 + 1} Circles balance ${total1}g.`,
+          title: `Step 1 · New Balance! Replace 1 Blue Square with ${k1} Amber Circles`,
+          text: `Watch the NEW green balance scale in front! We lift the Blue Square off Scale 2 and drop ${k1} Amber Circles in its place. The scale stays perfectly level!`,
+          equation: `(1 Square) + 1 Circle  →  (${k1} Circles) + 1 Circle = ${k1 + 1} Circles = ${total1}g`,
+          bullets: [
+            `Back scale (Scale 1): Reminds us 1 Blue Square = ${k1} Amber Circles.`,
+            `Middle scale (Scale 2 before): Lifting off the 1 Blue Square.`,
+            `Front NEW scale (After swap): ${k1} new Circles + 1 original Circle = ${k1 + 1} Amber Circles balancing ${total1}g!`,
+          ],
           data: {
             scales: [
               {
-                z: -2.4,
+                z: -3.5,
                 left: [{ type: 'cube', color: PALETTE.blue, ghost: true }],
                 right: Array.from({ length: k1 }, () => ({ type: 'sphere', color: PALETTE.amber })),
-                label: `1 Square = ${k1} Circles`,
+                label: `Scale 1: 1 Square = ${k1} Circles`,
               },
               {
-                z: 2.2,
+                z: -0.1,
                 left: [
-                  ...Array.from({ length: k1 }, () => ({ type: 'sphere', color: PALETTE.amber, pop: true })),
+                  { type: 'cube', color: PALETTE.blue, lift: true, badge: 'Swap out!' },
                   { type: 'sphere', color: PALETTE.amber },
                 ],
                 right: [{ type: 'weight', val: `${total1}g`, color: PALETTE.slate }],
-                label: `${k1 + 1} Circles = ${total1}g`,
+                label: 'Scale 2 (Before Swap)',
+              },
+              {
+                z: 3.4,
+                highlightNew: true,
+                left: [
+                  ...Array.from({ length: k1 }, (_, idx) => ({
+                    type: 'sphere',
+                    color: PALETTE.amber,
+                    pop: true,
+                    badge: idx === 0 ? 'New!' : undefined,
+                  })),
+                  { type: 'sphere', color: PALETTE.amber },
+                ],
+                right: [{ type: 'weight', val: `${total1}g`, color: PALETTE.slate }],
+                label: `NEW Scale: ${k1 + 1} Circles = ${total1}g`,
               },
             ],
+            swapArrow: { fromZ: -0.1, toZ: 3.4, x: -3.1, label: `1 Square → ${k1} Circles` },
           },
         },
         {
-          title: `Step 2 · Divide ${total1}g Equally Into ${k1 + 1}`,
-          text: `Split ${total1} grams evenly across ${k1 + 1} identical Circles: ${total1} ÷ ${k1 + 1} = ${c1} grams each!`,
+          title: `Step 2 · Split ${total1}g Equally Among ${k1 + 1} Circles → ${c1}g Each!`,
+          text: `Now all ${k1 + 1} shapes on the left are identical Amber Circles! Share ${total1} grams equally among them.`,
+          equation: `${total1}g ÷ ${k1 + 1} Circles = ${c1} grams per Circle`,
+          bullets: [
+            `Check: 1 Blue Square = ${k1} × ${c1}g = ${k1 * c1}g.`,
+            `Check Scale 2: ${k1 * c1}g (Square) + ${c1}g (Circle) = ${total1}g ✓`,
+          ],
           data: {
             scales: [
               {
                 z: 0,
+                highlightNew: true,
                 left: Array.from({ length: k1 + 1 }, () => ({
                   type: 'sphere',
                   color: PALETTE.amber,
@@ -93,7 +125,7 @@ export function generateScaleQuestions(dateKey: string): Question[] {
                   val: `${c1}g`,
                   color: PALETTE.emerald,
                 })),
-                label: `1 Circle = ${c1}g`,
+                label: `Answer: 1 Circle = ${c1}g`,
               },
             ],
           },
@@ -129,21 +161,22 @@ export function generateScaleQuestions(dateKey: string): Question[] {
     hint: 'Replace each Square on Scale 2 with (1 Star + 1 Circle). Then remove 1 Star and 2 Circles from both sides!',
     scene: {
       engine: 'scale3d',
-      defaultCam: { yaw: 0.24, pitch: 0.28, dist: 16.5 },
+      defaultCam: { yaw: 0.24, pitch: 0.32, dist: 18 },
       steps: [
         {
           title: 'Setup · Inspect Both Scales',
-          text: `Scale 1: 1 Star + 1 Circle = 1 Square. Scale 2: 2 Squares = 1 Star + ${rightCircles} Circles.`,
+          text: `Scale 1 tells us every Blue Square can be swapped for (1 Gold Star + 1 Teal Circle). We also know 1 Teal Circle = ${c2}g.`,
+          equation: `1 Square = 1 Star + 1 Circle   |   1 Circle = ${c2}g`,
           data: {
             scales: [
               {
                 z: -2.4,
                 left: [
                   { type: 'star', color: PALETTE.gold },
-                  { type: 'sphere', color: PALETTE.teal },
+                  { type: 'sphere', color: PALETTE.teal, badge: `${c2}g` },
                 ],
                 right: [{ type: 'cube', color: PALETTE.blue }],
-                label: 'Scale 1',
+                label: 'Scale 1: 1 Star + 1 Circle = 1 Square',
               },
               {
                 z: 2.2,
@@ -155,18 +188,36 @@ export function generateScaleQuestions(dateKey: string): Question[] {
                   { type: 'star', color: PALETTE.gold },
                   ...Array.from({ length: rightCircles }, () => ({ type: 'sphere', color: PALETTE.teal })),
                 ],
-                label: 'Scale 2',
+                label: `Scale 2: 2 Squares = 1 Star + ${rightCircles} Circles`,
               },
             ],
           },
         },
         {
-          title: 'Step 1 · Replace Both Squares',
-          text: `Swap each Blue Square on Scale 2 for (1 Star + 1 Circle). Left pan now has 2 Stars + 2 Circles.`,
+          title: 'Step 1 · New Balance! Swap Each Blue Square for (1 Star + 1 Circle)',
+          text: `Look at the NEW green scale in front! Replacing BOTH Blue Squares on Scale 2 puts 2 Stars + 2 Circles on the left pan.`,
+          equation: `2 Squares  →  2 Stars + 2 Circles = 1 Star + ${rightCircles} Circles`,
+          bullets: [
+            `Back scale (Scale 2 before): Lifting off the 2 Blue Squares.`,
+            `Front NEW scale (After swap): 2 Stars + 2 Circles balance 1 Star + ${rightCircles} Circles!`,
+          ],
           data: {
             scales: [
               {
-                z: 0,
+                z: -2.2,
+                left: [
+                  { type: 'cube', color: PALETTE.blue, lift: true, badge: 'Swap!' },
+                  { type: 'cube', color: PALETTE.blue, lift: true },
+                ],
+                right: [
+                  { type: 'star', color: PALETTE.gold },
+                  ...Array.from({ length: rightCircles }, () => ({ type: 'sphere', color: PALETTE.teal })),
+                ],
+                label: 'Scale 2 (Before Swap)',
+              },
+              {
+                z: 2.4,
+                highlightNew: true,
                 left: [
                   { type: 'star', color: PALETTE.gold, pop: true },
                   { type: 'star', color: PALETTE.gold, pop: true },
@@ -177,52 +228,72 @@ export function generateScaleQuestions(dateKey: string): Question[] {
                   { type: 'star', color: PALETTE.gold },
                   ...Array.from({ length: rightCircles }, () => ({ type: 'sphere', color: PALETTE.teal })),
                 ],
-                label: `2 Stars + 2 Circles = 1 Star + ${rightCircles} Circles`,
+                label: `NEW Scale: 2 Stars + 2 Circles = 1 Star + ${rightCircles} Circles`,
               },
             ],
+            swapArrow: { fromZ: -2.2, toZ: 2.4, x: -3.1, label: '2 Squares → 2 Stars + 2 Circles' },
           },
         },
         {
-          title: 'Step 2 · Cancel Matching Shapes',
-          text: `Lift off 1 Star and 2 Circles from BOTH pans. What stays balanced is 1 Star = ${m2} Circles = ${m2} × ${c2}g = ${star2}g!`,
+          title: `Step 2 · Cancel Matching Shapes → 1 Star = ${m2} Circles (${star2}g)`,
+          text: `Take off the SAME shapes from both pans (1 Star and 2 Circles). On the NEW front scale, 1 Star balances ${m2} Circles!`,
+          equation: `1 Star = ${m2} Circles = ${m2} × ${c2}g = ${star2}g`,
+          bullets: [
+            `Remove 1 Star from both sides → 1 Star left on the left.`,
+            `Remove 2 Circles from both sides → ${rightCircles} − 2 = ${m2} Circles left on the right.`,
+            `So 1 Gold Star = ${m2} × ${c2}g = ${star2} grams!`,
+          ],
           data: {
             scales: [
               {
-                z: 0,
+                z: -2.2,
                 left: [
-                  { type: 'star', color: PALETTE.gold, badge: `${star2}g` },
-                  { type: 'star', color: PALETTE.gold, lift: true },
+                  { type: 'star', color: PALETTE.gold },
+                  { type: 'star', color: PALETTE.gold, lift: true, badge: '−1 Star' },
                   { type: 'sphere', color: PALETTE.teal, lift: true },
                   { type: 'sphere', color: PALETTE.teal, lift: true },
                 ],
                 right: [
-                  { type: 'star', color: PALETTE.gold, lift: true },
+                  { type: 'star', color: PALETTE.gold, lift: true, badge: '−1 Star' },
                   { type: 'sphere', color: PALETTE.teal, lift: true },
                   { type: 'sphere', color: PALETTE.teal, lift: true },
-                  ...Array.from({ length: m2 }, () => ({
-                    type: 'sphere',
-                    color: PALETTE.teal,
-                    badge: `${c2}g`,
-                  })),
+                  ...Array.from({ length: m2 }, () => ({ type: 'sphere', color: PALETTE.teal })),
                 ],
-                label: `1 Star = ${star2}g`,
+                label: 'Cancel 1 Star & 2 Circles from Both Sides',
+              },
+              {
+                z: 2.4,
+                highlightNew: true,
+                left: [{ type: 'star', color: PALETTE.gold, badge: `${star2}g`, pop: true }],
+                right: Array.from({ length: m2 }, () => ({
+                  type: 'sphere',
+                  color: PALETTE.teal,
+                  badge: `${c2}g`,
+                })),
+                label: `NEW Scale: 1 Star = ${m2} Circles = ${star2}g`,
               },
             ],
           },
         },
         {
-          title: 'Step 3 · Find 1 Blue Square',
-          text: `Back on Scale 1: 1 Square = 1 Star (${star2}g) + 1 Circle (${c2}g) = ${sq2} grams!`,
+          title: `Step 3 · Plug Back Into Scale 1 → 1 Blue Square = ${sq2}g!`,
+          text: `Now go back to Scale 1 and add the known weights: 1 Star (${star2}g) + 1 Circle (${c2}g) = ${sq2} grams!`,
+          equation: `1 Square = ${star2}g + ${c2}g = ${sq2} grams`,
+          bullets: [
+            `Check Scale 2: 2 Squares = 2 × ${sq2}g = ${2 * sq2}g.`,
+            `Right pan: ${star2}g + ${rightCircles} × ${c2}g = ${star2 + rightCircles * c2}g ✓`,
+          ],
           data: {
             scales: [
               {
                 z: 0,
+                highlightNew: true,
                 left: [
                   { type: 'star', color: PALETTE.gold, badge: `${star2}g` },
                   { type: 'sphere', color: PALETTE.teal, badge: `${c2}g` },
                 ],
                 right: [{ type: 'cube', color: PALETTE.blue, badge: `${sq2}g`, pop: true }],
-                label: `1 Square = ${sq2}g`,
+                label: `Answer: 1 Square = ${sq2}g`,
               },
             ],
           },
@@ -256,11 +327,12 @@ export function generateScaleQuestions(dateKey: string): Question[] {
     hint: `Compare Scale 1 and Scale 2! Scale 2 adds 1 extra Pyramid on the left and ${pyr3} grams on the right.`,
     scene: {
       engine: 'scale3d',
-      defaultCam: { yaw: 0.25, pitch: 0.28, dist: 16 },
+      defaultCam: { yaw: 0.25, pitch: 0.32, dist: 17.5 },
       steps: [
         {
-          title: 'Setup · Spot What Changed',
-          text: `Scale 2 is just Scale 1 with 1 extra Coral Pyramid on the left and a ${pyr3}g block on the right!`,
+          title: 'Setup · Spot What Changed Between Scale 1 and Scale 2',
+          text: `Look closely! Scale 2 has EVERYTHING from Scale 1, PLUS 1 extra Coral Pyramid on the left and a ${pyr3}g weight on the right.`,
+          equation: `Scale 2 = (Scale 1) + 1 Extra Pyramid on Left + ${pyr3}g on Right`,
           data: {
             scales: [
               {
@@ -270,8 +342,8 @@ export function generateScaleQuestions(dateKey: string): Question[] {
                   { type: 'pyramid', color: PALETTE.coral },
                 ],
                 right: [
-                  { type: 'cylinder', color: PALETTE.teal },
-                  { type: 'cylinder', color: PALETTE.teal },
+                  { type: 'cylinder', color: PALETTE.teal, badge: `${cyl3}g` },
+                  { type: 'cylinder', color: PALETTE.teal, badge: `${cyl3}g` },
                 ],
                 label: 'Scale 1',
               },
@@ -293,34 +365,52 @@ export function generateScaleQuestions(dateKey: string): Question[] {
           },
         },
         {
-          title: `Step 1 · Prove 1 Pyramid = ${pyr3}g`,
-          text: `Lift off the matching Scale 1 weights from both sides of Scale 2. That leaves 1 Pyramid = ${pyr3} grams!`,
+          title: `Step 1 · New Balance! Lift Off Matching Shapes → 1 Pyramid = ${pyr3}g`,
+          text: `Remove the balanced Scale 1 group (1 Cube + 1 Pyramid on the left, 2 Cylinders on the right). The NEW green scale shows only what is left!`,
+          equation: `1 Coral Pyramid = ${pyr3} grams`,
+          bullets: [
+            `Back scale: Lifting off matching Scale 1 weights from both pans.`,
+            `Front NEW scale: Only 1 Coral Pyramid and the ${pyr3}g weight remain!`,
+          ],
           data: {
             scales: [
               {
-                z: 0,
+                z: -2.2,
                 left: [
-                  { type: 'cube', color: PALETTE.blue, lift: true },
+                  { type: 'cube', color: PALETTE.blue, lift: true, badge: 'Remove' },
                   { type: 'pyramid', color: PALETTE.coral, lift: true },
-                  { type: 'pyramid', color: PALETTE.coral, badge: `${pyr3}g`, pop: true },
+                  { type: 'pyramid', color: PALETTE.coral },
                 ],
                 right: [
+                  { type: 'cylinder', color: PALETTE.teal, lift: true, badge: 'Remove' },
                   { type: 'cylinder', color: PALETTE.teal, lift: true },
-                  { type: 'cylinder', color: PALETTE.teal, lift: true },
-                  { type: 'weight', val: `${pyr3}g`, color: PALETTE.emerald, pop: true },
+                  { type: 'weight', val: `${pyr3}g`, color: PALETTE.slate },
                 ],
-                label: `1 Pyramid = ${pyr3}g`,
+                label: 'Scale 2 (Lift Off Scale 1 Group)',
+              },
+              {
+                z: 2.4,
+                highlightNew: true,
+                left: [{ type: 'pyramid', color: PALETTE.coral, badge: `${pyr3}g`, pop: true }],
+                right: [{ type: 'weight', val: `${pyr3}g`, color: PALETTE.emerald, pop: true }],
+                label: `NEW Scale: 1 Pyramid = ${pyr3}g`,
               },
             ],
           },
         },
         {
-          title: `Step 2 · Plug Into Scale 1 → Cube = ${cube3}g`,
-          text: `2 Cylinders weigh ${cyl3}g + ${cyl3}g = ${2 * cyl3}g. Since 1 Cube + ${pyr3}g = ${2 * cyl3}g, 1 Cube = ${2 * cyl3} − ${pyr3} = ${cube3}g!`,
+          title: `Step 2 · Plug Into Scale 1 → 1 Blue Cube = ${cube3}g!`,
+          text: `Two Teal Cylinders weigh ${cyl3}g + ${cyl3}g = ${2 * cyl3}g. Since 1 Cube + 1 Pyramid (${pyr3}g) = ${2 * cyl3}g, subtract ${pyr3}g!`,
+          equation: `1 Cube = (${cyl3} + ${cyl3}) − ${pyr3} = ${2 * cyl3} − ${pyr3} = ${cube3} grams`,
+          bullets: [
+            `Right pan: 2 Cylinders = ${cyl3}g + ${cyl3}g = ${2 * cyl3}g.`,
+            `Left pan: 1 Cube + ${pyr3}g = ${2 * cyl3}g → 1 Cube = ${cube3}g ✓`,
+          ],
           data: {
             scales: [
               {
                 z: 0,
+                highlightNew: true,
                 left: [
                   { type: 'cube', color: PALETTE.blue, badge: `${cube3}g`, pop: true },
                   { type: 'pyramid', color: PALETTE.coral, badge: `${pyr3}g` },
@@ -329,7 +419,7 @@ export function generateScaleQuestions(dateKey: string): Question[] {
                   { type: 'cylinder', color: PALETTE.teal, badge: `${cyl3}g` },
                   { type: 'cylinder', color: PALETTE.teal, badge: `${cyl3}g` },
                 ],
-                label: `${cube3}g + ${pyr3}g = ${2 * cyl3}g`,
+                label: `Answer: ${cube3}g + ${pyr3}g = ${2 * cyl3}g`,
               },
             ],
           },
@@ -365,11 +455,12 @@ export function generateScaleQuestions(dateKey: string): Question[] {
     hint: `Do not find 1 Pyramid separately—swap the entire pair of 2 Pyramids on Scale 2 directly for ${m4} Circles!`,
     scene: {
       engine: 'scale3d',
-      defaultCam: { yaw: 0.25, pitch: 0.28, dist: 16.2 },
+      defaultCam: { yaw: 0.25, pitch: 0.32, dist: 18 },
       steps: [
         {
-          title: 'Setup · Spot the Matching Pair',
-          text: `Scale 1 shows 2 Pyramids = ${m4} Circles. That exact pair of 2 Pyramids sits on Scale 2!`,
+          title: 'Setup · Spot the Matching Pair (2 Pyramids)',
+          text: `Scale 1 shows 2 Coral Pyramids = ${m4} Amber Circles. Notice that EXACT pair of 2 Pyramids sitting together on Scale 2!`,
+          equation: `2 Pyramids = ${m4} Circles   |   1 Circle = ${c4}g`,
           data: {
             scales: [
               {
@@ -379,7 +470,7 @@ export function generateScaleQuestions(dateKey: string): Question[] {
                   { type: 'pyramid', color: PALETTE.coral },
                 ],
                 right: Array.from({ length: m4 }, () => ({ type: 'sphere', color: PALETTE.amber })),
-                label: 'Scale 1',
+                label: `Scale 1: 2 Pyramids = ${m4} Circles`,
               },
               {
                 z: 2.2,
@@ -389,42 +480,66 @@ export function generateScaleQuestions(dateKey: string): Question[] {
                   { type: 'pyramid', color: PALETTE.coral },
                   ...Array.from({ length: extra4 }, () => ({ type: 'sphere', color: PALETTE.amber })),
                 ],
-                label: 'Scale 2',
+                label: `Scale 2: 1 Square = 2 Pyramids + ${extra4} ${extra4 === 1 ? 'Circle' : 'Circles'}`,
               },
             ],
           },
         },
         {
-          title: `Step 1 · Swap 2 Pyramids for ${m4} Circles`,
-          text: `Replace the 2 Pyramids on Scale 2 with ${m4} Circles. Now 1 Square balances ${m4} + ${extra4} = ${totalCircles4} Circles!`,
+          title: `Step 1 · New Balance! Swap 2 Pyramids → ${m4} Amber Circles`,
+          text: `We don't even need the weight of 1 Pyramid! Lift both Pyramids off Scale 2 and drop ${m4} Amber Circles onto the NEW green scale.`,
+          equation: `1 Square = (2 Pyramids) + ${extra4} → (${m4} Circles) + ${extra4} = ${totalCircles4} Circles`,
+          bullets: [
+            `Back scale (Scale 2 before): Lifting off the pair of 2 Pyramids.`,
+            `Front NEW scale (After swap): 1 Blue Square balances ${m4} + ${extra4} = ${totalCircles4} Amber Circles!`,
+          ],
           data: {
             scales: [
               {
-                z: 0,
+                z: -2.2,
                 left: [{ type: 'cube', color: PALETTE.blue }],
                 right: [
-                  ...Array.from({ length: m4 }, () => ({ type: 'sphere', color: PALETTE.amber, pop: true })),
+                  { type: 'pyramid', color: PALETTE.coral, lift: true, badge: 'Swap pair!' },
+                  { type: 'pyramid', color: PALETTE.coral, lift: true },
                   ...Array.from({ length: extra4 }, () => ({ type: 'sphere', color: PALETTE.amber })),
                 ],
-                label: `1 Square = ${totalCircles4} Circles`,
+                label: 'Scale 2 (Before Group Swap)',
+              },
+              {
+                z: 2.4,
+                highlightNew: true,
+                left: [{ type: 'cube', color: PALETTE.blue }],
+                right: [
+                  ...Array.from({ length: m4 }, (_, idx) => ({
+                    type: 'sphere',
+                    color: PALETTE.amber,
+                    pop: true,
+                    badge: idx === 0 ? 'New!' : undefined,
+                  })),
+                  ...Array.from({ length: extra4 }, () => ({ type: 'sphere', color: PALETTE.amber })),
+                ],
+                label: `NEW Scale: 1 Square = ${totalCircles4} Circles`,
               },
             ],
+            swapArrow: { fromZ: -2.2, toZ: 2.4, x: 3.1, label: `2 Pyramids → ${m4} Circles` },
           },
         },
         {
-          title: `Step 2 · Multiply ${totalCircles4} × ${c4}g = ${sq4}g`,
-          text: `Since each Circle weighs ${c4}g, 1 Square = ${totalCircles4} × ${c4}g = ${sq4} grams!`,
+          title: `Step 2 · Multiply ${totalCircles4} Circles × ${c4}g = ${sq4}g!`,
+          text: `Each Amber Circle weighs ${c4} grams, so multiply ${totalCircles4} × ${c4}g to weigh the Blue Square!`,
+          equation: `1 Square = ${totalCircles4} × ${c4}g = ${sq4} grams`,
           data: {
             scales: [
               {
                 z: 0,
+                highlightNew: true,
                 left: [{ type: 'cube', color: PALETTE.blue, badge: `${sq4}g`, pop: true }],
                 right: Array.from({ length: totalCircles4 }, () => ({
                   type: 'sphere',
                   color: PALETTE.amber,
                   badge: `${c4}g`,
                 })),
-                label: `1 Square = ${sq4}g`,
+                label: `Answer: 1 Square = ${sq4}g`,
               },
             ],
           },
@@ -461,21 +576,22 @@ export function generateScaleQuestions(dateKey: string): Question[] {
     hint: `Subtract Scale 1 from Scale 2 to find 1 Pink Diamond (${s2} − ${s1}). Then find 1 Gold Star, and finally 1 Hexagon!`,
     scene: {
       engine: 'scale3d',
-      defaultCam: { yaw: 0.25, pitch: 0.3, dist: 17.5 },
+      defaultCam: { yaw: 0.25, pitch: 0.32, dist: 18.5 },
       steps: [
         {
           title: 'Setup · Three Connected Scales',
-          text: `Scale 1: Star + Diamond = ${s1}g. Scale 2: Star + 2 Diamonds = ${s2}g. Scale 3: ${mult5} Stars = 1 Hexagon.`,
+          text: `Follow the chain step-by-step: compare Scale 1 & Scale 2 to unlock 1 Diamond, then unlock 1 Star, then unlock the Hexagon!`,
+          equation: `1) Find Diamond  →  2) Find Star  →  3) Find Hexagon`,
           data: {
             scales: [
               {
-                z: -3.2,
+                z: -3.4,
                 left: [
                   { type: 'star', color: PALETTE.gold },
                   { type: 'diamond', color: PALETTE.pink },
                 ],
                 right: [{ type: 'weight', val: `${s1}g`, color: PALETTE.slate }],
-                label: 'Scale 1',
+                label: `Scale 1 (${s1}g)`,
               },
               {
                 z: 0,
@@ -485,69 +601,85 @@ export function generateScaleQuestions(dateKey: string): Question[] {
                   { type: 'diamond', color: PALETTE.pink },
                 ],
                 right: [{ type: 'weight', val: `${s2}g`, color: PALETTE.slate }],
-                label: 'Scale 2',
+                label: `Scale 2 (${s2}g)`,
               },
               {
-                z: 3.2,
+                z: 3.4,
                 left: Array.from({ length: mult5 }, () => ({ type: 'star', color: PALETTE.gold })),
                 right: [{ type: 'hexagon', color: PALETTE.emerald }],
-                label: 'Scale 3',
+                label: `Scale 3 (${mult5} Stars = 1 Hexagon)`,
               },
             ],
           },
         },
         {
-          title: `Step 1 · Find 1 Diamond (${s2} − ${s1} = ${dia5}g)`,
-          text: `Scale 2 has 1 extra Diamond and adds ${s2} − ${s1} = ${dia5}g. So 1 Pink Diamond = ${dia5} grams!`,
+          title: `Step 1 · New Balance! Subtract Scale 1 → 1 Diamond = ${dia5}g`,
+          text: `Scale 2 is just Scale 1 (${s1}g) plus 1 extra Pink Diamond. Lift off the Scale 1 group to isolate 1 Diamond on the NEW green scale!`,
+          equation: `1 Diamond = ${s2}g − ${s1}g = ${dia5} grams`,
+          bullets: [
+            `Left side gained 1 extra Pink Diamond.`,
+            `Right side gained ${s2} − ${s1} = ${dia5} grams.`,
+          ],
           data: {
             scales: [
               {
-                z: 0,
+                z: -2.2,
                 left: [
-                  { type: 'star', color: PALETTE.gold, lift: true },
+                  { type: 'star', color: PALETTE.gold, lift: true, badge: '−Scale 1' },
                   { type: 'diamond', color: PALETTE.pink, lift: true },
-                  { type: 'diamond', color: PALETTE.pink, badge: `${dia5}g`, pop: true },
+                  { type: 'diamond', color: PALETTE.pink },
                 ],
                 right: [
-                  { type: 'weight', val: `${s1}g`, color: PALETTE.slate, lift: true },
-                  { type: 'weight', val: `${dia5}g`, color: PALETTE.emerald, pop: true },
+                  { type: 'weight', val: `${s1}g`, color: PALETTE.slate, lift: true, badge: `−${s1}g` },
+                  { type: 'weight', val: `${dia5}g`, color: PALETTE.emerald },
                 ],
-                label: `1 Diamond = ${dia5}g`,
+                label: 'Scale 2 (Remove Scale 1)',
+              },
+              {
+                z: 2.4,
+                highlightNew: true,
+                left: [{ type: 'diamond', color: PALETTE.pink, badge: `${dia5}g`, pop: true }],
+                right: [{ type: 'weight', val: `${dia5}g`, color: PALETTE.emerald, pop: true }],
+                label: `NEW Scale: 1 Diamond = ${dia5}g`,
               },
             ],
           },
         },
         {
-          title: `Step 2 · Find 1 Star (${s1} − ${dia5} = ${star5}g)`,
-          text: `Plug 1 Diamond = ${dia5}g back into Scale 1: 1 Star + ${dia5}g = ${s1}g → 1 Gold Star = ${star5} grams!`,
+          title: `Step 2 · Plug Into Scale 1 → 1 Gold Star = ${star5}g`,
+          text: `Now we know 1 Diamond = ${dia5}g! On Scale 1, 1 Gold Star + ${dia5}g = ${s1}g, so subtract ${dia5}g from ${s1}g.`,
+          equation: `1 Star = ${s1}g − ${dia5}g = ${star5} grams`,
           data: {
             scales: [
               {
                 z: 0,
+                highlightNew: true,
                 left: [
                   { type: 'star', color: PALETTE.gold, badge: `${star5}g`, pop: true },
                   { type: 'diamond', color: PALETTE.pink, badge: `${dia5}g` },
                 ],
                 right: [{ type: 'weight', val: `${s1}g`, color: PALETTE.slate }],
-                label: `1 Star = ${star5}g`,
+                label: `Scale 1: ${star5}g + ${dia5}g = ${s1}g`,
               },
             ],
           },
         },
         {
-          title: `Step 3 · Weigh the Hexagon (${mult5} × ${star5}g = ${hex5}g)`,
-          text: `On Scale 3, 1 Hexagon balances ${mult5} Gold Stars: ${mult5} × ${star5}g = ${hex5} grams!`,
+          title: `Step 3 · Weigh the Hexagon → ${mult5} × ${star5}g = ${hex5}g!`,
+          text: `On Scale 3, 1 Emerald Hexagon balances ${mult5} Gold Stars (${star5}g each). Multiply to get the final answer!`,
+          equation: `1 Hexagon = ${mult5} × ${star5}g = ${hex5} grams`,
           data: {
             scales: [
               {
                 z: 0,
+                highlightNew: true,
                 left: Array.from({ length: mult5 }, () => ({
                   type: 'star',
                   color: PALETTE.gold,
                   badge: `${star5}g`,
                 })),
                 right: [{ type: 'hexagon', color: PALETTE.emerald, badge: `${hex5}g`, pop: true }],
-                label: `1 Hexagon = ${hex5}g`,
+                label: `Answer: 1 Hexagon = ${hex5}g`,
               },
             ],
           },

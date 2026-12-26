@@ -12,6 +12,55 @@ export function generateCubesQuestions(dateKey: string): Question[] {
     layers1 === 3
       ? 'Bottom: 3 × 3, Middle: 2 × 2, Top: 1 × 1.'
       : 'Bottom: 4 × 4, Layer 2: 3 × 3, Layer 3: 2 × 2, Top: 1 × 1.'
+  const pyramidSteps = [
+    {
+      title: 'Setup · Inspect the 3D Pyramid',
+      text: 'Spin the pyramid around or slide Explode to peek at the hidden cubes underneath the top layers!',
+      equation: layers1 === 3 ? '3 layers: 3×3, 2×2, 1×1' : '4 layers: 4×4, 3×3, 2×2, 1×1',
+      data: { mode: 'pyramid', layers: layers1, highlight: 'all', explode: 0 },
+    },
+    ...Array.from({ length: layers1 }, (_, ly) => {
+      const n = layers1 - ly
+      const layerName =
+        ly === 0
+          ? 'Bottom Layer'
+          : ly === layers1 - 1
+            ? 'Top Layer'
+            : `Layer ${ly + 1}`
+      return {
+        title: `Step ${ly + 1} · Count ${layerName} (${n} × ${n} = ${n * n})`,
+        text: `Look at this flat square slice all by itself: ${n} rows of ${n} cubes = ${n * n} unit cubes.`,
+        equation: `${layerName}: ${n} × ${n} = ${n * n} cubes`,
+        data: { mode: 'pyramid', layers: layers1, highlight: `layer${ly}`, explode: 0.48 },
+      }
+    }),
+    {
+      title: `Final Step · Add Every Layer Together → ${total1} Cubes!`,
+      text: 'Now add the cubes from every flat layer together to get the grand total!',
+      equation:
+        layers1 === 3
+          ? '9 + 4 + 1 = 14 unit cubes'
+          : '16 + 9 + 4 + 1 = 30 unit cubes',
+      bullets:
+        layers1 === 3
+          ? ['Bottom (Blue): 3 × 3 = 9 cubes', 'Middle (Teal): 2 × 2 = 4 cubes', 'Top (Amber): 1 × 1 = 1 cube']
+          : [
+              'Bottom (Blue): 4 × 4 = 16 cubes',
+              'Layer 2 (Teal): 3 × 3 = 9 cubes',
+              'Layer 3 (Amber): 2 × 2 = 4 cubes',
+              'Top (Green): 1 × 1 = 1 cube',
+            ],
+      data: {
+        mode: 'pyramid',
+        layers: layers1,
+        highlight: 'all',
+        explode: 0.52,
+        showLayerCounts: true,
+        summaryLabel: `Total = ${total1} cubes!`,
+      },
+    },
+  ]
+
   const q1: Question = {
     id: mkId(1),
     dateKey,
@@ -28,34 +77,10 @@ export function generateCubesQuestions(dateKey: string): Question[] {
     hint: 'Find the number of cubes in each flat square layer separately, then add them up!',
     scene: {
       engine: 'cubes3d',
-      defaultCam: { yaw: 0.65, pitch: 0.45, dist: layers1 === 3 ? 11.5 : 13.5 },
+      defaultCam: { yaw: 0.65, pitch: 0.45, dist: layers1 === 3 ? 12.2 : 14.5 },
       supportsExplode: true,
       explodeLabel: 'Explode',
-      steps: [
-        {
-          title: 'Setup · Inspect the 3D Pyramid',
-          text: 'Spin the pyramid around or slide Explode to see the hidden inner cubes!',
-          data: { mode: 'pyramid', layers: layers1, highlight: 'all', explode: 0 },
-        },
-        {
-          title: `Step 1 · Bottom Layer (${layers1} × ${layers1} = ${layers1 * layers1})`,
-          text: `The bottom flat square is ${layers1} × ${layers1} = ${layers1 * layers1} unit cubes.`,
-          data: { mode: 'pyramid', layers: layers1, highlight: 'layer0', explode: 0.4 },
-        },
-        {
-          title: `Step 2 · Next Layer Up (${layers1 - 1} × ${layers1 - 1} = ${(layers1 - 1) * (layers1 - 1)})`,
-          text: `Each layer going up shrinks by 1 on each side: ${layers1 === 3 ? '9, then 4, then 1' : '16, then 9, then 4, then 1'}.`,
-          data: { mode: 'pyramid', layers: layers1, highlight: 'layer1', explode: 0.45 },
-        },
-        {
-          title: `Step 3 · Add All Layers → ${total1} Cubes`,
-          text:
-            layers1 === 3
-              ? 'Total cubes = 9 + 4 + 1 = 14 unit cubes!'
-              : 'Total cubes = 16 + 9 + 4 + 1 = 30 unit cubes!',
-          data: { mode: 'pyramid', layers: layers1, highlight: 'all', explode: 0.45 },
-        },
-      ],
+      steps: pyramidSteps,
     },
   }
 
@@ -86,35 +111,73 @@ export function generateCubesQuestions(dateKey: string): Question[] {
           : 'A cube has 6 big faces. Only the very middle cube of each big face touches just 1 outside side!',
     scene: {
       engine: 'cubes3d',
-      defaultCam: { yaw: 0.65, pitch: 0.45, dist: 11.5 },
+      defaultCam: { yaw: 0.65, pitch: 0.45, dist: 12.5 },
       supportsExplode: true,
       explodeLabel: 'Explode',
       steps: [
         {
-          title: 'Setup · Painted 3 × 3 × 3 Cube',
-          text: 'All 6 outside sides of the big cube are painted blue; inside faces stay white.',
+          title: 'Setup · Painted 3 × 3 × 3 Cube (27 Small Cubes)',
+          text: 'Every outside square turns blue, while faces hidden inside stay white. Let us sort all 27 cubes by how many painted faces they touch!',
+          equation: '3 × 3 × 3 = 27 small cubes total',
           data: { mode: 'paintedPrism', nx: 3, ny: 3, nz: 3, paint: PALETTE.blue, highlight: 'all', explode: 0 },
         },
         {
-          title: 'Step 1 · Separate by Position (Corners, Edges, Centers)',
-          text: 'Exploding the 27 cubes shows 4 types: 8 corners (3 faces), 12 edge-middles (2 faces), 6 face-centers (1 face), and 1 hidden core (0 faces).',
-          data: { mode: 'paintedPrism', nx: 3, ny: 3, nz: 3, paint: PALETTE.blue, highlight: 'all', explode: 0.45 },
+          title: 'Step 1 · Color-Code Every Cube by How Many Painted Faces It Has!',
+          text: 'Watch the 3D cube explode into 4 color groups! Where a small cube sits decides how many outside faces get painted:',
+          equation: '8 Corners + 12 Edges + 6 Centers + 1 Hidden Core = 27 cubes',
+          legend: [
+            { label: '3 faces · 8 Corners', color: PALETTE.coral },
+            { label: '2 faces · 12 Edges', color: PALETTE.gold },
+            { label: '1 face · 6 Face Centers', color: PALETTE.emerald },
+            { label: '0 faces · 1 Hidden Core', color: PALETTE.slate },
+          ],
+          data: {
+            mode: 'paintedPrism',
+            nx: 3,
+            ny: 3,
+            nz: 3,
+            paint: PALETTE.blue,
+            highlight: 'byCount',
+            explode: 0.52,
+          },
         },
         {
-          title: `Step 2 · Highlight Only ${targetFaces2}-Face Cubes`,
+          title: `Step 2 · Count ONLY the ${targetFaces2}-Face Cubes (Numbered 1 to ${ans2}!)`,
           text:
             targetFaces2 === 3
-              ? 'Only the 8 corner cubes glow gold—each touches 3 outside sides!'
+              ? 'Only the 8 corner cubes glow gold—spin the cube to count #1 through #8 (4 on top + 4 on bottom)!'
               : targetFaces2 === 2
-                ? 'Only the 12 edge-middle cubes glow gold—1 on each of the 12 edges!'
-                : 'Only the 6 face-center cubes glow gold—1 right in the middle of each of the 6 faces!',
-          data: { mode: 'paintedPrism', nx: 3, ny: 3, nz: 3, paint: PALETTE.blue, highlight: hl2, explode: 0.5 },
+                ? 'Only the 12 edge-middle cubes glow gold—spin the cube to count #1 through #12 (1 middle cube on each of the 12 edges)!'
+                : 'Only the 6 face-center cubes glow gold—spin the cube to count #1 through #6 (1 center cube on each of the 6 faces)!',
+          equation:
+            targetFaces2 === 3
+              ? '4 top corners + 4 bottom corners = 8 cubes'
+              : targetFaces2 === 2
+                ? '12 edges × 1 middle cube each = 12 cubes'
+                : '6 big faces × 1 center cube each = 6 cubes',
+          bullets:
+            targetFaces2 === 3
+              ? ['Top layer has 4 corners; bottom layer has 4 corners.', 'Each corner touches 3 outside faces (e.g., Top + Front + Right).']
+              : targetFaces2 === 2
+                ? ['4 top edges + 4 middle vertical edges + 4 bottom edges = 12 edges.', 'Each edge-middle cube touches exactly 2 outside faces!']
+                : ['Front, Back, Left, Right, Top, and Bottom — 6 big faces total.', 'The single center cube on each face touches just 1 outside face!'],
+          data: {
+            mode: 'paintedPrism',
+            nx: 3,
+            ny: 3,
+            nz: 3,
+            paint: PALETTE.blue,
+            highlight: hl2,
+            explode: 0.56,
+            showNumbers: true,
+            summaryLabel: `${ans2} cubes with ${targetFaces2} blue ${targetFaces2 === 1 ? 'face' : 'faces'}!`,
+          },
         },
       ],
     },
   }
 
-  // Q3: Painted Rectangular Prism (nx x ny x nz) — exact 2-face or 1-face count computed mathematically
+  // Q3: Painted Rectangular Prism (nx x ny x nz) — exact 2-face count computed mathematically
   const r3 = new SeededRNG(mkId(3))
   const dims3 = r3.pick([
     { nx: 3, ny: 2, nz: 3 }, // 18 cubes: 8 corners, 8 edges, 2 centers
@@ -134,8 +197,15 @@ export function generateCubesQuestions(dateKey: string): Question[] {
         }
     return c
   }
+  const corners3 = countFaces(dims3.nx, dims3.ny, dims3.nz, 3)
   const ans3 = countFaces(dims3.nx, dims3.ny, dims3.nz, 2)
+  const centers3 = countFaces(dims3.nx, dims3.ny, dims3.nz, 1)
+  const core3 = countFaces(dims3.nx, dims3.ny, dims3.nz, 0)
   const total3 = dims3.nx * dims3.ny * dims3.nz
+  const ex = Math.max(0, dims3.nx - 2)
+  const ey = Math.max(0, dims3.ny - 2)
+  const ez = Math.max(0, dims3.nz - 2)
+
   const q3: Question = {
     id: mkId(3),
     dateKey,
@@ -155,24 +225,45 @@ export function generateCubesQuestions(dateKey: string): Question[] {
     hint: 'Count the middle cubes along each of the 12 edges! An edge of length L has (L − 2) middle cubes.',
     scene: {
       engine: 'cubes3d',
-      defaultCam: { yaw: 0.68, pitch: 0.48, dist: 12.2 },
+      defaultCam: { yaw: 0.68, pitch: 0.48, dist: 13.2 },
       supportsExplode: true,
       explodeLabel: 'Explode',
       steps: [
         {
           title: `Setup · ${dims3.nx} × ${dims3.nz} × ${dims3.ny} Block (${total3} Cubes)`,
-          text: `Every outside face is painted coral red. Notice the side lengths: ${dims3.nx}, ${dims3.nz}, and ${dims3.ny}.`,
+          text: `Every outside face is painted coral red. Notice the 3 side lengths: length = ${dims3.nx}, depth = ${dims3.nz}, height = ${dims3.ny}.`,
+          equation: `${dims3.nx} × ${dims3.nz} × ${dims3.ny} = ${total3} total cubes`,
           data: { mode: 'paintedPrism', ...dims3, paint: PALETTE.coral, highlight: 'all', explode: 0 },
         },
         {
-          title: 'Step 1 · Corners Get 3 Faces (8 Cubes)',
-          text: 'Just like any box, all 8 corners touch 3 outside sides, so they have 3 red faces.',
-          data: { mode: 'paintedPrism', ...dims3, paint: PALETTE.coral, highlight: 'corners', explode: 0.4 },
+          title: 'Step 1 · Color-Code All Cubes by Painted Face Count!',
+          text: 'Exploding the block shows every group by color so you can tell corners (3 faces), edges (2 faces), and centers (1 face) apart instantly!',
+          equation: `${corners3} Corners + ${ans3} Edges + ${centers3} Centers${core3 > 0 ? ` + ${core3} Core` : ''} = ${total3} cubes`,
+          legend: [
+            { label: `3 faces · ${corners3} Corners`, color: PALETTE.coral },
+            { label: `2 faces · ${ans3} Edges`, color: PALETTE.gold },
+            { label: `1 face · ${centers3} Centers`, color: PALETTE.emerald },
+          ],
+          data: { mode: 'paintedPrism', ...dims3, paint: PALETTE.coral, highlight: 'byCount', explode: 0.52 },
         },
         {
-          title: `Step 2 · Count 2-Face Edge Cubes → ${ans3} Cubes!`,
-          text: `Each edge of length L contributes (L − 2) edge cubes: 4×(${dims3.nx}−2) + 4×(${dims3.ny}−2) + 4×(${dims3.nz}−2) = ${ans3} cubes!`,
-          data: { mode: 'paintedPrism', ...dims3, paint: PALETTE.coral, highlight: 'edges', explode: 0.5 },
+          title: `Step 2 · Count ONLY the 2-Face Edge Cubes (#1 to #${ans3})!`,
+          text: `Spin the 3D block to count every numbered gold edge cube (#1 through #${ans3})! On an edge of length L, remove the 2 corners to leave (L − 2) edge cubes:`,
+          equation: `4×(${dims3.nx}−2) + 4×(${dims3.nz}−2) + 4×(${dims3.ny}−2) = ${4 * ex} + ${4 * ez} + ${4 * ey} = ${ans3} cubes`,
+          bullets: [
+            `4 Length edges (size ${dims3.nx}): 4 × ${ex} = ${4 * ex} edge cubes`,
+            `4 Depth edges (size ${dims3.nz}): 4 × ${ez} = ${4 * ez} edge cubes`,
+            `4 Height edges (size ${dims3.ny}): 4 × ${ey} = ${4 * ey} edge cubes`,
+          ],
+          data: {
+            mode: 'paintedPrism',
+            ...dims3,
+            paint: PALETTE.coral,
+            highlight: 'edges',
+            explode: 0.58,
+            showNumbers: true,
+            summaryLabel: `${ans3} cubes with 2 red faces!`,
+          },
         },
       ],
     },
@@ -201,23 +292,30 @@ export function generateCubesQuestions(dateKey: string): Question[] {
     hint: 'Pulling 1 corner cube out removes 3 outer square faces, but how many NEW inside walls appear in the dent?',
     scene: {
       engine: 'cubes3d',
-      defaultCam: { yaw: 0.65, pitch: 0.45, dist: side4 === 2 ? 10 : 12 },
+      defaultCam: { yaw: 0.65, pitch: 0.45, dist: side4 === 2 ? 10.5 : 12.5 },
       supportsExplode: true,
       explodeLabel: 'Explode',
       steps: [
         {
           title: `Setup · Full Cube Has ${baseArea4} Outer Faces`,
-          text: `Each of the 6 sides has ${side4} × ${side4} = ${side4 * side4} small squares → ${baseArea4} faces total.`,
+          text: `Before removing any corner, each of the 6 big sides has ${side4} × ${side4} = ${side4 * side4} small squares.`,
+          equation: `6 sides × ${side4 * side4} squares = ${baseArea4} painted faces`,
           data: { mode: 'missingCorner', side: side4, highlight: 'full' },
         },
         {
-          title: 'Step 1 · Slide Out 1 Corner Cube (−3 Outer Faces)',
-          text: 'Watch the corner cube slide away—we lose its 3 outer green squares...',
+          title: 'Step 1 · Slide Out 1 Corner Cube (−3 Outer Squares)',
+          text: 'Watch the corner cube slide away! We lose its 3 outside green squares (top, front, and right)...',
+          equation: `${baseArea4} − 3 lost outer faces = ${baseArea4 - 3} (so far)`,
           data: { mode: 'missingCorner', side: side4, highlight: 'popCorner' },
         },
         {
-          title: `Step 2 · 3 New Inner Walls Appear (+3) → Still ${baseArea4}!`,
-          text: `Right inside the hollow dent, 3 brand-new walls are exposed! ${baseArea4} − 3 + 3 = ${baseArea4} painted faces!`,
+          title: `Step 2 · 3 Brand-New Inside Walls Appear (+3) → Still ${baseArea4}!`,
+          text: `Look at the 3 golden walls revealed inside the corner dent! They replace the exact 3 faces we lost, so the total stays ${baseArea4}!`,
+          equation: `${baseArea4} − 3 + 3 = ${baseArea4} painted faces (unchanged!)`,
+          bullets: [
+            'Lost: 3 outside faces on the removed corner cube.',
+            'Gained: 3 new inside walls (floor, back wall, side wall) in the dent.',
+          ],
           data: { mode: 'missingCorner', side: side4, highlight: 'dent' },
         },
       ],
@@ -254,34 +352,47 @@ export function generateCubesQuestions(dateKey: string): Question[] {
     hint: 'All tunnels share the EXACT SAME center cube! Only subtract the center cube ONCE.',
     scene: {
       engine: 'cubes3d',
-      defaultCam: { yaw: 0.68, pitch: 0.42, dist: 12 },
+      defaultCam: { yaw: 0.68, pitch: 0.42, dist: 12.5 },
       supportsExplode: true,
       explodeLabel: 'Explode',
       steps: [
         {
           title: 'Setup · Solid 27-Cube Block',
-          text: 'We start with 3 × 3 × 3 = 27 unit cubes.',
+          text: 'We begin with a solid 3 × 3 × 3 cube made of 27 unit cubes.',
+          equation: 'Start = 3 × 3 × 3 = 27 cubes',
           data: { mode: 'tunnel333', tunnels: tunnelCount, highlight: 'solid' },
         },
         {
           title: 'Step 1 · First Tunnel Front-to-Back (−3 Cubes)',
-          text: 'Punching straight through removes 3 cubes (front center, inside center, back center), leaving 24.',
+          text: 'Punching straight through the middle pushes out 3 red cubes: Front center, Inside center, and Back center.',
+          equation: 'Removed so far = 3 cubes  (27 − 3 = 24 left)',
           data: { mode: 'tunnel333', tunnels: tunnelCount, highlight: 'tunnel1' },
         },
         {
           title:
             tunnelCount === 2
-              ? 'Step 2 · Second Tunnel Left-to-Right (−2 More!)'
-              : 'Step 2 · 2nd & 3rd Tunnels Only Remove 2 More Each!',
+              ? 'Step 2 · Second Tunnel Removes Only 2 More Cubes!'
+              : 'Step 2 · Each Extra Tunnel Removes Only 2 More Cubes!',
           text:
             tunnelCount === 2
-              ? 'The inside center is ALREADY empty! So the second tunnel removes only 2 more cubes (3 + 2 = 5 removed).'
-              : 'Since the center is ALREADY empty, Left-to-Right removes 2 more and Top-to-Bottom removes 2 more (3 + 2 + 2 = 7 removed)!',
+              ? 'Careful! The gold center cube is ALREADY gone from Tunnel 1! So Left-to-Right only removes 2 more cubes (left center + right center).'
+              : 'Careful! The gold center cube is ALREADY gone from Tunnel 1! So Left-to-Right removes 2 more and Top-to-Bottom removes 2 more.',
+          equation:
+            tunnelCount === 2
+              ? 'Total removed = 3 + 2 = 5 cubes (not 6!)'
+              : 'Total removed = 3 + 2 + 2 = 7 cubes (not 9!)',
+          bullets: [
+            'Tunnel 1 (Front-to-Back): 3 cubes removed (includes the shared center).',
+            tunnelCount === 2
+              ? 'Tunnel 2 (Left-to-Right): only 2 new cubes removed!'
+              : 'Tunnel 2 (Left-to-Right) + Tunnel 3 (Top-to-Bottom): 2 + 2 = 4 new cubes removed!',
+          ],
           data: { mode: 'tunnel333', tunnels: tunnelCount, highlight: 'tunnel2' },
         },
         {
-          title: `Step 3 · 27 − ${removed5} = ${ans5} Cubes Remain!`,
-          text: `Spin the sculpture to peek through the tunnels: exactly ${ans5} unit cubes remain!`,
+          title: `Step 3 · Final Count → 27 − ${removed5} = ${ans5} Cubes Left!`,
+          text: `Spin the sculpture to look straight through the empty tunnels: exactly ${ans5} unit cubes remain!`,
+          equation: `27 − ${removed5} = ${ans5} cubes left`,
           data: { mode: 'tunnel333', tunnels: tunnelCount, highlight: 'done' },
         },
       ],

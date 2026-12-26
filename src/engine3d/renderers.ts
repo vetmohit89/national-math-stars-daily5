@@ -32,18 +32,22 @@ function rotZ(p: Vec3, pivot: Vec3, ang: number): Vec3 {
  * 1. BALANCE SCALES 3D
  * ========================================================================== */
 function drawScale3D(eng: Engine3D, data: Record<string, unknown>, t: number) {
-  eng.addStageFloor(13.5, 9.5, -2.6)
+  const scales = (data.scales as Array<Record<string, unknown>>) || []
+  const floorDepth = scales.length >= 3 ? 12.2 : 9.5
+  eng.addStageFloor(14.2, floorDepth, -2.6)
   const bob = Math.sin(eng.time * 2.2) * 0.05
   const anim = Math.min(1, t)
-  const scales = (data.scales as Array<Record<string, unknown>>) || []
 
   for (const sc of scales) {
     const z = Number(sc.z || 0)
     const baseY = -2.4
-    eng.addPyramid(0, baseY + 0.75, z, 0.75, 1.5, PALETTE.woodDark)
-    eng.addBox(0, baseY + 1.55, z, 7.2, 0.24, 0.45, PALETTE.wood)
-    eng.addCylinder(-3.1, baseY + 1.8, z, 1.55, 0.16, 12, PALETTE.woodDark)
-    eng.addCylinder(3.1, baseY + 1.8, z, 1.55, 0.16, 12, PALETTE.woodDark)
+    const isNew = Boolean(sc.highlightNew)
+    const beamColor = isNew ? PALETTE.emerald : PALETTE.wood
+    const baseColor = isNew ? PALETTE.teal : PALETTE.woodDark
+    eng.addPyramid(0, baseY + 0.75, z, 0.75, 1.5, baseColor)
+    eng.addBox(0, baseY + 1.55, z, 7.2, 0.24, 0.45, beamColor)
+    eng.addCylinder(-3.1, baseY + 1.8, z, 1.55, 0.16, 12, baseColor)
+    eng.addCylinder(3.1, baseY + 1.8, z, 1.55, 0.16, 12, baseColor)
 
     const placePan = (items: Array<Record<string, unknown>>, centerX: number) => {
       const n = items.length
@@ -54,9 +58,9 @@ function drawScale3D(eng: Engine3D, data: Record<string, unknown>, t: number) {
         const rowCount = Math.min(cols, n - row * cols)
         const ox = (col - (rowCount - 1) / 2) * 0.92
         const oz = (row - (Math.ceil(n / cols) - 1) / 2) * 0.85
-        const liftY = it.lift ? 0.4 + anim * 1.45 : 0
+        const liftY = it.lift ? 0.45 + anim * 1.35 : 0
         const popScale = it.pop ? 0.65 + 0.35 * easeOutBack(anim) : 1
-        const alpha = it.lift ? Math.max(0.22, 1 - anim * 0.72) : it.ghost ? 0.35 : 1
+        const alpha = it.lift ? Math.max(0.24, 1 - anim * 0.7) : it.ghost ? 0.35 : 1
         const y = baseY + 2.38 + liftY + (it.pop ? bob : 0)
         const x = centerX + ox
         const sz = 0.68 * popScale
@@ -71,18 +75,41 @@ function drawScale3D(eng: Engine3D, data: Record<string, unknown>, t: number) {
         else if (it.type === 'hexagon') eng.addHexagon3D(x, y + 0.08, z + oz, sz * 0.78, color, { alpha })
         else if (it.type === 'weight') {
           eng.addBox(x, y + 0.05, z + oz, sz * 1.35, sz * 1.15, sz * 1.05, color, { alpha })
-          eng.addLabel3D(x, y + 0.65, z + oz, String(it.val || ''), { bg: color, fg: '#ffffff', size: 12 })
+          eng.addLabel3D(x, y + 0.68, z + oz, String(it.val || ''), { bg: color, fg: '#ffffff', size: 12 })
         }
 
         if (it.badge) {
-          eng.addLabel3D(x, y + 0.78, z + oz, String(it.badge), { bg: PALETTE.emerald, fg: '#ffffff', size: 11 })
+          eng.addLabel3D(x, y + 0.84, z + oz, String(it.badge), {
+            bg: it.lift ? PALETTE.coral : PALETTE.emerald,
+            fg: '#ffffff',
+            size: 11,
+          })
         }
       })
     }
 
     placePan((sc.left as Array<Record<string, unknown>>) || [], -3.1)
     placePan((sc.right as Array<Record<string, unknown>>) || [], 3.1)
-    if (sc.label) eng.addLabel3D(0, baseY - 0.15, z + 1.15, String(sc.label), { size: 12 })
+    if (sc.label) {
+      eng.addLabel3D(0, baseY - 0.12, z + 1.25, String(sc.label), {
+        bg: isNew ? PALETTE.emerald : null,
+        fg: isNew ? '#ffffff' : null,
+        size: 12,
+      })
+    }
+  }
+
+  const swapArrow = data.swapArrow as { fromZ: number; toZ: number; x?: number; label?: string } | undefined
+  if (swapArrow) {
+    const ax = Number(swapArrow.x ?? -3.1)
+    eng.addArc3D([ax, 0.9, swapArrow.fromZ], [ax, 0.9, swapArrow.toZ], 1.5, PALETTE.emerald, false)
+    if (swapArrow.label) {
+      eng.addLabel3D(ax, 2.35, (swapArrow.fromZ + swapArrow.toZ) / 2, swapArrow.label, {
+        bg: PALETTE.emerald,
+        fg: '#ffffff',
+        size: 12,
+      })
+    }
   }
 }
 
@@ -97,13 +124,14 @@ function drawCubes3D(eng: Engine3D, data: Record<string, unknown>, t: number) {
 
   if (mode === 'pyramid') {
     const layers = Number(data.layers || 3)
+    const showLayerCounts = Boolean(data.showLayerCounts)
     const layerCols = [PALETTE.blue, PALETTE.teal, PALETTE.amber, PALETTE.emerald]
     for (let ly = 0; ly < layers; ly++) {
       const n = layers - ly
       const col = layerCols[ly % layerCols.length]
       const isHl = hl === 'all' || hl === `layer${ly}`
       const alpha = isHl ? 1 : 0.16
-      const yOff = (ly - (layers - 1) / 2) * (1.02 + exp * 1.05)
+      const yOff = (ly - (layers - 1) / 2) * (1.02 + exp * 1.1)
       for (let x = 0; x < n; x++) {
         for (let z = 0; z < n; z++) {
           const px = (x - (n - 1) / 2) * (1.02 + exp * 0.22)
@@ -112,8 +140,17 @@ function drawCubes3D(eng: Engine3D, data: Record<string, unknown>, t: number) {
         }
       }
       if (hl === `layer${ly}`) {
-        eng.addLabel3D(0, yOff + 0.95, 0, `${n} × ${n} = ${n * n} cubes`, { bg: col, fg: '#ffffff', size: 12 })
+        eng.addLabel3D(0, yOff + 1.05, 0, `${n} × ${n} = ${n * n} cubes`, { bg: col, fg: '#ffffff', size: 13 })
+      } else if (showLayerCounts) {
+        eng.addLabel3D((n / 2) * 1.15 + 1.2, yOff, 0, `${n}×${n} = ${n * n}`, { bg: col, fg: '#ffffff', size: 11 })
       }
+    }
+    if (data.summaryLabel) {
+      eng.addLabel3D(0, (layers / 2) * (1.02 + exp * 1.1) + 1.2, 0, String(data.summaryLabel), {
+        bg: PALETTE.emerald,
+        fg: '#ffffff',
+        size: 13,
+      })
     }
     return
   }
@@ -123,7 +160,10 @@ function drawCubes3D(eng: Engine3D, data: Record<string, unknown>, t: number) {
     const ny = Number(data.ny || 3)
     const nz = Number(data.nz || 3)
     const paintCol = String(data.paint || PALETTE.blue)
+    const showNumbers = Boolean(data.showNumbers)
     const hlCol = PALETTE.gold
+    let matchCount = 0
+
     for (let x = 0; x < nx; x++) {
       for (let y = 0; y < ny; y++) {
         for (let z = 0; z < nz; z++) {
@@ -131,16 +171,33 @@ function drawCubes3D(eng: Engine3D, data: Record<string, unknown>, t: number) {
             (x === 0 || x === nx - 1 ? 1 : 0) +
             (y === 0 || y === ny - 1 ? 1 : 0) +
             (z === 0 || z === nz - 1 ? 1 : 0)
+
           let active = true
           if (hl === 'corners') active = exposed === 3
           else if (hl === 'edges') active = exposed === 2
           else if (hl === 'centers') active = exposed === 1
+          else if (hl === 'core') active = exposed === 0
 
-          const gap = 1.04 + exp * 0.68
+          const gap = 1.04 + exp * 0.72
           const px = (x - (nx - 1) / 2) * gap
           const py = (y - (ny - 1) / 2) * gap
           const pz = (z - (nz - 1) / 2) * gap
-          const col = hl !== 'all' && active ? hlCol : paintCol
+
+          let col = paintCol
+          if (hl === 'byCount') {
+            col =
+              exposed === 3
+                ? PALETTE.coral
+                : exposed === 2
+                  ? PALETTE.gold
+                  : exposed === 1
+                    ? PALETTE.emerald
+                    : PALETTE.slate
+          } else if (hl !== 'all' && active) {
+            col = hlCol
+          }
+
+          const alpha = hl === 'byCount' ? (exposed === 0 ? 0.55 : 0.96) : active ? 1 : 0.12
           eng.addBox(
             px,
             py,
@@ -156,10 +213,28 @@ function drawCubes3D(eng: Engine3D, data: Record<string, unknown>, t: number) {
               back: z === 0 ? col : PALETTE.whiteCube,
               front: z === nz - 1 ? col : PALETTE.whiteCube,
             },
-            { alpha: active ? 1 : 0.14 },
+            { alpha },
           )
+
+          if (showNumbers && hl !== 'all' && hl !== 'byCount' && active) {
+            matchCount++
+            eng.addLabel3D(px, py + 0.1, pz, String(matchCount), {
+              bg: PALETTE.indigo,
+              fg: '#ffffff',
+              size: 10,
+            })
+          }
         }
       }
+    }
+
+    if (data.summaryLabel) {
+      const topY = ((ny - 1) / 2) * (1.04 + exp * 0.72) + 1.45
+      eng.addLabel3D(0, topY, 0, String(data.summaryLabel), {
+        bg: PALETTE.emerald,
+        fg: '#ffffff',
+        size: 13,
+      })
     }
     return
   }

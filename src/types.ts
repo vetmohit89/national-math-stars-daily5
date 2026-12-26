@@ -24,9 +24,17 @@ export interface CameraSpec {
   dist: number
 }
 
+export interface StepLegendItem {
+  label: string
+  color: string
+}
+
 export interface SceneStep {
   title: string
   text: string
+  equation?: string
+  bullets?: string[]
+  legend?: StepLegendItem[]
   // Engine-specific structured payloads
   data: Record<string, unknown>
 }

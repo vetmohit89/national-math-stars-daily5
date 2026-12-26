@@ -301,6 +301,24 @@ export function Scene3DViewer({ question, unlocked, theme, onUnlock }: Scene3DVi
             <div key={`${question.id}-${activeStepIdx}`} className="step-caption">
               <div className="step-caption-title">{activeStep.title}</div>
               <div className="step-caption-text">{activeStep.text}</div>
+              {activeStep.equation && <div className="step-equation-pill">{activeStep.equation}</div>}
+              {activeStep.bullets && activeStep.bullets.length > 0 && (
+                <ul className="step-bullets">
+                  {activeStep.bullets.map((line, i) => (
+                    <li key={i}>{line}</li>
+                  ))}
+                </ul>
+              )}
+              {activeStep.legend && activeStep.legend.length > 0 && (
+                <div className="step-legend">
+                  {activeStep.legend.map((item, i) => (
+                    <span key={i} className="legend-chip">
+                      <span className="legend-swatch" style={{ background: item.color }} />
+                      <span>{item.label}</span>
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           </>
         )}
